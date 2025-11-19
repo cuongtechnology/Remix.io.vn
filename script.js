@@ -1,4 +1,6 @@
 // DJ Music Player App
+const API_BASE = window.location.origin;
+
 class DJPlayer {
     constructor() {
         this.audio = new Audio();
@@ -15,75 +17,74 @@ class DJPlayer {
         this.trebleFilter = null;
         this.gainNode = null;
         
-        // Playlist
-        this.playlist = [
-            {
-                title: "Electric Dreams",
-                artist: "DJ Neon",
-                duration: "4:32",
-                url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3",
-                emoji: "⚡"
-            },
-            {
-                title: "Midnight Groove",
-                artist: "DJ Shadow",
-                duration: "5:18",
-                url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3",
-                emoji: "🌙"
-            },
-            {
-                title: "Neon Lights",
-                artist: "DJ Pulse",
-                duration: "4:45",
-                url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3",
-                emoji: "💫"
-            },
-            {
-                title: "Cyber Wave",
-                artist: "DJ Matrix",
-                duration: "5:02",
-                url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-4.mp3",
-                emoji: "🎵"
-            },
-            {
-                title: "Future Beats",
-                artist: "DJ Synth",
-                duration: "4:28",
-                url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-5.mp3",
-                emoji: "🔮"
-            },
-            {
-                title: "Digital Paradise",
-                artist: "DJ Vibe",
-                duration: "5:12",
-                url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-6.mp3",
-                emoji: "🌟"
-            },
-            {
-                title: "Bass Drop",
-                artist: "DJ Thunder",
-                duration: "4:56",
-                url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-7.mp3",
-                emoji: "💥"
-            },
-            {
-                title: "Retro Vibes",
-                artist: "DJ Cosmic",
-                duration: "5:08",
-                url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-8.mp3",
-                emoji: "🎸"
-            }
-        ];
+        // Playlist - will be loaded from backend
+        this.playlist = [];
         
         this.init();
     }
     
-    init() {
+    async init() {
         this.setupAudioContext();
+        await this.loadMusicFromBackend();
         this.renderPlaylist();
         this.setupEventListeners();
         this.setupVisualizer();
-        this.loadTrack(0);
+        
+        if (this.playlist.length > 0) {
+            this.loadTrack(0);
+        }
+    }
+    
+    async loadMusicFromBackend() {
+        try {
+            const response = await fetch(`${API_BASE}/api/music`);
+            const data = await response.json();
+            
+            if (data.success && data.data.length > 0) {
+                this.playlist = data.data.map(track => ({
+                    id: track.id,
+                    title: track.title,
+                    artist: track.artist || 'Unknown Artist',
+                    duration: this.formatDuration(track.duration),
+                    url: `${API_BASE}/api/stream/${track.file_path}`,
+                    thumbnail: track.thumbnail_path ? `${API_BASE}/api/thumbnail/${track.thumbnail_path.split('/').pop()}` : null,
+                    emoji: this.getEmojiForSource(track.source)
+                }));
+            } else {
+                // Fallback to demo tracks if no music in database
+                this.playlist = [
+                    {
+                        title: "No Music Yet",
+                        artist: "Please add music via Admin Panel",
+                        duration: "0:00",
+                        url: "",
+                        emoji: "🎵"
+                    }
+                ];
+            }
+        } catch (error) {
+            console.error('Error loading music:', error);
+            // Fallback to demo message
+            this.playlist = [
+                {
+                    title: "Error Loading Music",
+                    artist: "Please check Admin Panel",
+                    duration: "0:00",
+                    url: "",
+                    emoji: "⚠️"
+                }
+            ];
+        }
+    }
+    
+    getEmojiForSource(source) {
+        const emojiMap = {
+            'youtube': '📺',
+            'upload': '📁',
+            'soundcloud': '🎧',
+            'spotify': '🎵'
+        };
+        return emojiMap[source] || '🎵';
     }
     
     setupAudioContext() {
@@ -282,6 +283,11 @@ class DJPlayer {
         this.currentTrackIndex = index;
         const track = this.playlist[index];
         
+        if (!track.url) {
+            console.warn('No URL for track:', track);
+            return;
+        }
+        
         this.audio.src = track.url;
         
         // Update UI
@@ -292,6 +298,21 @@ class DJPlayer {
         document.querySelectorAll('.playlist-item').forEach((item, i) => {
             item.classList.toggle('active', i === index);
         });
+        
+        // Send play count to backend
+        if (track.id) {
+            this.incrementPlayCount(track.id);
+        }
+    }
+    
+    async incrementPlayCount(musicId) {
+        try {
+            await fetch(`${API_BASE}/api/music/${musicId}/play`, {
+                method: 'POST'
+            });
+        } catch (error) {
+            console.error('Error incrementing play count:', error);
+        }
     }
     
     togglePlay() {

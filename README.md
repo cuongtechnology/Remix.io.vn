@@ -1,15 +1,25 @@
 # 🎧 DJ Music Player - Live Mix
 
-Web app nghe nhạc DJ với giao diện giả lập trình phát nhạc chuyên nghiệp. Thiết kế mobile-first, one-page application với khả năng phát nhạc không giới hạn.
+Web app nghe nhạc DJ với giao diện giả lập trình phát nhạc chuyên nghiệp. Thiết kế mobile-first, one-page application với khả năng phát nhạc không giới hạn. **Có Admin Panel để quản lý nhạc, tải từ YouTube, và upload file.**
 
 ## ✨ Tính năng
 
-### 🎵 Chức năng chính
-- **Playlist đầy đủ**: 8 bài nhạc DJ với khả năng phát liên tục
+### 🎵 Chức năng chính (Frontend)
+- **Playlist động**: Tải nhạc từ database SQLite
 - **Phát không giới hạn**: Tự động chuyển bài, lặp lại playlist
 - **Visualizer âm nhạc**: Hiệu ứng đồ họa theo nhịp nhạc thời gian thực
 - **EQ 3 băng tần**: Điều chỉnh Bass, Mid, Treble
 - **Điều khiển volume**: Thanh trượt âm lượng mượt mà
+- **Play count tracking**: Theo dõi số lượt phát
+
+### 🎛️ Admin Panel (Backend)
+- **Download từ YouTube**: Sử dụng yt-dlp để tải nhạc chất lượng cao
+- **Upload file**: Hỗ trợ MP3, WAV, FLAC, OGG, M4A, AAC (max 100MB)
+- **Metadata extraction**: Tự động trích xuất thông tin bài hát
+- **Thumbnail management**: Tải và lưu ảnh thumbnail
+- **Music library**: Quản lý, chỉnh sửa, xóa nhạc
+- **Search function**: Tìm kiếm nhạc theo tên, nghệ sĩ, album
+- **Statistics**: Hiển thị thống kê tổng quan
 
 ### 🎨 Giao diện
 - **Mobile-first design**: Tối ưu cho điện thoại di động
@@ -18,105 +28,121 @@ Web app nghe nhạc DJ với giao diện giả lập trình phát nhạc chuyên
 - **Gradient effects**: Màu sắc chuyển động đẹp mắt
 - **Smooth animations**: Hiệu ứng chuyển động mượt mà
 
-### 🎛️ Tính năng DJ
-- **Waveform display**: Hiển thị dạng sóng âm thanh
-- **Frequency bars**: 8 thanh tần số nhảy theo nhịp
-- **EQ controls**: Điều chỉnh âm thanh chuyên nghiệp
-- **Live indicator**: Hiển thị trạng thái phát trực tiếp
-- **Shuffle mode**: Trộn ngẫu nhiên danh sách phát
-
 ## 🚀 Cài đặt & Chạy
 
-### Chạy local
+### Yêu cầu hệ thống
+- Python 3.8+
+- pip
+- ffmpeg (cho yt-dlp)
+
+### Cài đặt dependencies
+
 ```bash
-# Mở file index.html trực tiếp trong trình duyệt
-# Hoặc sử dụng Live Server
-python -m http.server 8000
+# Clone hoặc tải project
+cd /path/to/webapp
+
+# Cài đặt Python packages
+pip install -r requirements.txt
+
+# Cài đặt ffmpeg (nếu chưa có)
+# Ubuntu/Debian:
+sudo apt install ffmpeg
+
+# macOS:
+brew install ffmpeg
+
+# Windows: Download từ https://ffmpeg.org/
 ```
 
-### Chạy trên web server
+### Chạy ứng dụng
+
 ```bash
-# Upload 3 file: index.html, styles.css, script.js lên web hosting
-# Truy cập qua URL của bạn
+# Khởi động Flask server
+python app.py
+
+# Server sẽ chạy tại:
+# - Frontend: http://localhost:5000
+# - Admin Panel: http://localhost:5000/admin
 ```
 
 ## 🎮 Hướng dẫn sử dụng
 
-### Điều khiển cơ bản
+### Điều khiển cơ bản (Player)
 1. **Play/Pause**: Nhấn nút giữa màn hình
 2. **Next/Previous**: Nút mũi tên hai bên
 3. **Chọn bài**: Click vào bài trong playlist
 4. **Shuffle**: Nhấn nút shuffle ở góc playlist
+5. **Admin**: Click icon ⚙️ ở góc phải để vào Admin Panel
 
 ### Điều chỉnh âm thanh
 1. **Volume**: Kéo thanh volume ở dưới nút điều khiển
-2. **Bass**: Kéo thanh trượt Bass lên/xuống
-3. **Mid**: Kéo thanh trượt Mid lên/xuống
-4. **Treble**: Kéo thanh trượt Treble lên/xuống
+2. **Bass**: Kéo thanh trượt Bass lên/xuống (-20 đến +20)
+3. **Mid**: Kéo thanh trượt Mid lên/xuống (-20 đến +20)
+4. **Treble**: Kéo thanh trượt Treble lên/xuống (-20 đến +20)
 
 ### Tua bài hát
 - Kéo thanh tiến trình ở giữa màn hình
 
-## 🎵 Playlist
+### Admin Panel
 
-Web app đi kèm với 8 bài nhạc mẫu:
-1. ⚡ Electric Dreams - DJ Neon (4:32)
-2. 🌙 Midnight Groove - DJ Shadow (5:18)
-3. 💫 Neon Lights - DJ Pulse (4:45)
-4. 🎵 Cyber Wave - DJ Matrix (5:02)
-5. 🔮 Future Beats - DJ Synth (4:28)
-6. 🌟 Digital Paradise - DJ Vibe (5:12)
-7. 💥 Bass Drop - DJ Thunder (4:56)
-8. 🎸 Retro Vibes - DJ Cosmic (5:08)
+#### Download từ YouTube
+1. Vào tab "Download from YouTube"
+2. Paste URL YouTube
+3. Click "Preview" để xem trước thông tin
+4. Click "Download" để tải về
+5. Đợi vài phút để download và xử lý
+6. Nhạc sẽ tự động thêm vào library
+
+#### Upload File
+1. Vào tab "Upload Files"
+2. Click vào vùng upload hoặc kéo thả file
+3. Chọn file âm thanh (MP3, WAV, FLAC, etc.)
+4. File sẽ được upload và metadata tự động trích xuất
+
+#### Quản lý Library
+1. Vào tab "Music Library"
+2. Xem danh sách tất cả bài hát
+3. Click "Edit" (✏️) để chỉnh sửa thông tin
+4. Click "Delete" (🗑️) để xóa bài
+5. Sử dụng Search để tìm kiếm
 
 ## 🔧 Công nghệ sử dụng
 
+### Frontend
 - **HTML5**: Cấu trúc semantic
 - **CSS3**: Animations, gradients, flexbox
-- **JavaScript (ES6+)**: Class-based OOP
+- **JavaScript (ES6+)**: Class-based OOP, Fetch API
 - **Web Audio API**: EQ filters, analyser, visualizer
 - **Canvas API**: Frequency visualizer
 
-## 📱 Tương thích
-
-- ✅ Chrome/Edge (Desktop & Mobile)
-- ✅ Safari (iOS & macOS)
-- ✅ Firefox
-- ✅ Samsung Internet
-- ✅ Opera
-
-## 🎨 Customization
-
-### Thay đổi màu sắc
-Chỉnh sửa CSS variables trong `styles.css`:
-```css
-:root {
-    --primary-color: #00f2ff;
-    --secondary-color: #ff00ff;
-    --accent-color: #ffcc00;
-}
-```
-
-### Thêm nhạc mới
-Thêm track vào array `playlist` trong `script.js`:
-```javascript
-{
-    title: "Tên bài hát",
-    artist: "Tên DJ",
-    duration: "X:XX",
-    url: "https://link-to-music.mp3",
-    emoji: "🎵"
-}
-```
+### Backend
+- **Flask**: Web framework
+- **SQLite3**: Database
+- **yt-dlp**: YouTube downloader
+- **Mutagen**: Audio metadata extraction
+- **Pillow**: Image processing
+- **Flask-CORS**: Cross-origin support
 
 ## 📄 Cấu trúc file
 
 ```
 webapp/
-├── index.html      # Cấu trúc HTML
-├── styles.css      # Styling & animations
-├── script.js       # Logic & functionality
-└── README.md       # Documentation
+├── app.py                  # Flask backend server
+├── database.py             # SQLite database operations
+├── music_downloader.py     # YouTube & file handling
+├── index.html              # Frontend player
+├── styles.css              # Player styling
+├── script.js               # Player logic
+├── admin.html              # Admin panel UI
+├── admin.css               # Admin styling
+├── admin.js                # Admin logic
+├── requirements.txt        # Python dependencies
+├── .gitignore             # Git ignore rules
+├── README.md              # Documentation
+├── music/                 # Downloaded music (auto-created)
+├── uploads/               # Uploaded files (auto-created)
+├── thumbnails/            # Thumbnail images (auto-created)
+└── music_database.db      # SQLite database (auto-created)
 ```
 
 ## 🎯 Tính năng đặc biệt
@@ -127,33 +153,116 @@ webapp/
 - **Gain control**: Điều khiển độ to riêng biệt
 - **Visualizer**: Hiển thị phổ âm thanh động
 
+### Backend Features
+- **yt-dlp integration**: Tải nhạc chất lượng cao từ YouTube
+- **Metadata extraction**: Tự động lấy title, artist, album, duration
+- **Thumbnail download**: Tự động tải và resize ảnh thumbnail
+- **ID3 tag writing**: Ghi metadata vào file MP3
+- **Concurrent downloads**: Download nhiều bài cùng lúc
+- **Play count tracking**: Thống kê số lượt nghe
+
 ### Performance Optimizations
 - **RequestAnimationFrame**: Animations mượt 60fps
 - **Canvas rendering**: Hiệu suất cao cho visualizer
-- **Debounced events**: Tối ưu event handlers
-- **Lazy loading**: Tải nhạc khi cần thiết
+- **Background downloads**: Download không block UI
+- **Database indexing**: Truy vấn nhanh
+- **File streaming**: Không tải toàn bộ file vào RAM
 
-## 🌟 Highlights
+## 🌟 API Endpoints
 
-- ⚡ **Hiệu suất cao**: Chạy mượt mà trên mọi thiết bị
-- 🎨 **Thiết kế đẹp**: Giao diện neon với gradients
-- 🎵 **Âm thanh chất lượng**: Web Audio API với EQ
-- 📱 **Mobile-first**: Tối ưu cho điện thoại
-- 🔄 **Auto-play**: Tự động chuyển bài
+### Music API
+- `GET /api/music` - Lấy tất cả bài hát
+- `GET /api/music/<id>` - Lấy chi tiết bài hát
+- `PUT /api/music/<id>` - Cập nhật thông tin
+- `DELETE /api/music/<id>` - Xóa bài hát
+- `POST /api/music/<id>/play` - Tăng play count
+- `GET /api/music/search?q=<query>` - Tìm kiếm
+
+### Download API
+- `POST /api/download/youtube` - Download từ YouTube
+- `POST /api/download/youtube/info` - Lấy info video
+
+### Upload API
+- `POST /api/upload` - Upload file
+
+### Streaming API
+- `GET /api/stream/<path>` - Stream audio file
+- `GET /api/thumbnail/<filename>` - Lấy thumbnail
+
+### Stats API
+- `GET /api/stats` - Thống kê tổng quan
+
+## 📱 Tương thích
+
+- ✅ Chrome/Edge (Desktop & Mobile)
+- ✅ Safari (iOS & macOS)
+- ✅ Firefox
+- ✅ Samsung Internet
+- ✅ Opera
+
+## 🔐 Bảo mật
+
+- File paths được validate để tránh path traversal
+- Uploaded files được scan extension
+- File size limit: 100MB
+- Secure filename handling
+- CORS configured properly
+
+## 🛠️ Troubleshooting
+
+### yt-dlp lỗi "Unable to extract"
+```bash
+# Update yt-dlp
+pip install --upgrade yt-dlp
+```
+
+### ffmpeg not found
+```bash
+# Cài đặt ffmpeg
+sudo apt install ffmpeg  # Ubuntu/Debian
+brew install ffmpeg      # macOS
+```
+
+### Permission denied trên music/uploads folders
+```bash
+# Cấp quyền write
+chmod -R 755 music/ uploads/ thumbnails/
+```
+
+### Database locked error
+```bash
+# Đóng các connection cũ và restart server
+rm music_database.db
+python app.py
+```
 
 ## 🔮 Future Enhancements
 
-- [ ] Upload nhạc từ máy tính
-- [ ] Lưu playlist yêu thích
-- [ ] Thêm crossfade giữa các bài
-- [ ] Thêm các hiệu ứng DJ (echo, reverb, flanger)
-- [ ] Ghi lại mix session
-- [ ] Chia sẻ playlist
+- ✅ Download từ YouTube
+- ✅ Upload nhạc từ máy tính
+- ✅ SQLite database
+- ✅ Admin Panel
+- ✅ Metadata extraction
+- [ ] Playlist management
+- [ ] User authentication
+- [ ] Favorite tracks
+- [ ] Crossfade between tracks
+- [ ] More DJ effects (echo, reverb, flanger)
+- [ ] Session recording
+- [ ] Social sharing
+- [ ] Dark/Light theme toggle
+- [ ] Multiple language support
 
 ## 📞 Support
 
 Mọi thắc mắc hoặc đề xuất tính năng, vui lòng liên hệ!
 
+## 📝 License
+
+MIT License - Free to use and modify
+
 ---
 
-**Enjoy your music! 🎧✨**
+**Made with ❤️ for music lovers! 🎧✨**
+
+**Enjoy your music!**

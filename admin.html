@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0a0a0f">
+    <title>Admin Panel - DJ Music Manager</title>
+    <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+    <div class="admin-container">
+        <!-- Header -->
+        <header class="admin-header">
+            <div class="logo">
+                <div class="logo-icon">🎛️</div>
+                <div class="logo-text">
+                    <div class="logo-title">ADMIN PANEL</div>
+                    <div class="logo-subtitle">Music Management</div>
+                </div>
+            </div>
+            <div class="header-actions">
+                <a href="/" class="btn-link">
+                    <svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20">
+                        <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>
+                    </svg>
+                    Back to Player
+                </a>
+            </div>
+        </header>
+
+        <!-- Stats Cards -->
+        <div class="stats-section">
+            <div class="stat-card">
+                <div class="stat-icon">🎵</div>
+                <div class="stat-info">
+                    <div class="stat-value" id="totalTracks">0</div>
+                    <div class="stat-label">Total Tracks</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">⏱️</div>
+                <div class="stat-info">
+                    <div class="stat-value" id="totalDuration">0:00</div>
+                    <div class="stat-label">Total Duration</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">▶️</div>
+                <div class="stat-info">
+                    <div class="stat-value" id="totalPlays">0</div>
+                    <div class="stat-label">Total Plays</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Action Tabs -->
+        <div class="tabs-section">
+            <button class="tab-btn active" data-tab="download">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/>
+                </svg>
+                Download from YouTube
+            </button>
+            <button class="tab-btn" data-tab="upload">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M9 16h6v-6h4l-7-7-7 7h4zm-4 2h14v2H5z"/>
+                </svg>
+                Upload Files
+            </button>
+            <button class="tab-btn" data-tab="library">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/>
+                </svg>
+                Music Library
+            </button>
+        </div>
+
+        <!-- Tab Content -->
+        <div class="content-section">
+            <!-- Download Tab -->
+            <div class="tab-content active" id="download-tab">
+                <div class="panel">
+                    <h2>Download from YouTube</h2>
+                    <p class="panel-description">Enter a YouTube URL to download and add to your music library</p>
+                    
+                    <div class="form-group">
+                        <label>YouTube URL</label>
+                        <input type="text" id="youtubeUrl" class="input-field" 
+                               placeholder="https://www.youtube.com/watch?v=..." />
+                    </div>
+                    
+                    <div class="form-actions">
+                        <button class="btn btn-primary" id="previewBtn">
+                            <svg viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/>
+                            </svg>
+                            Preview
+                        </button>
+                        <button class="btn btn-success" id="downloadBtn">
+                            <svg viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/>
+                            </svg>
+                            Download
+                        </button>
+                    </div>
+                    
+                    <div id="videoPreview" class="video-preview" style="display: none;">
+                        <h3>Preview</h3>
+                        <div class="preview-card">
+                            <img id="previewThumbnail" src="" alt="Thumbnail" class="preview-thumbnail">
+                            <div class="preview-info">
+                                <div class="preview-title" id="previewTitle"></div>
+                                <div class="preview-artist" id="previewArtist"></div>
+                                <div class="preview-duration" id="previewDuration"></div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div id="downloadStatus" class="status-message" style="display: none;"></div>
+                </div>
+            </div>
+
+            <!-- Upload Tab -->
+            <div class="tab-content" id="upload-tab">
+                <div class="panel">
+                    <h2>Upload Music Files</h2>
+                    <p class="panel-description">Upload MP3, WAV, FLAC, or other audio files from your computer</p>
+                    
+                    <div class="upload-zone" id="uploadZone">
+                        <svg viewBox="0 0 24 24" fill="currentColor" class="upload-icon">
+                            <path d="M9 16h6v-6h4l-7-7-7 7h4zm-4 2h14v2H5z"/>
+                        </svg>
+                        <div class="upload-text">
+                            <strong>Click to browse</strong> or drag and drop files here
+                        </div>
+                        <div class="upload-hint">
+                            Supported formats: MP3, WAV, OGG, FLAC, M4A, AAC (Max 100MB)
+                        </div>
+                        <input type="file" id="fileInput" accept=".mp3,.wav,.ogg,.flac,.m4a,.aac" multiple hidden>
+                    </div>
+                    
+                    <div id="uploadProgress" class="upload-progress" style="display: none;">
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="progressFill"></div>
+                        </div>
+                        <div class="progress-text" id="progressText">Uploading...</div>
+                    </div>
+                    
+                    <div id="uploadResults" class="upload-results"></div>
+                </div>
+            </div>
+
+            <!-- Library Tab -->
+            <div class="tab-content" id="library-tab">
+                <div class="panel">
+                    <div class="library-header">
+                        <h2>Music Library</h2>
+                        <div class="library-actions">
+                            <input type="text" id="searchInput" class="search-input" placeholder="🔍 Search music...">
+                            <button class="btn btn-secondary" id="refreshBtn">
+                                <svg viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/>
+                                </svg>
+                                Refresh
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div id="musicLibrary" class="music-library">
+                        <div class="loading-spinner">Loading...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Modal -->
+    <div class="modal" id="editModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Edit Music</h3>
+                <button class="modal-close" id="modalClose">&times;</button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="editMusicId">
+                
+                <div class="form-group">
+                    <label>Title</label>
+                    <input type="text" id="editTitle" class="input-field">
+                </div>
+                
+                <div class="form-group">
+                    <label>Artist</label>
+                    <input type="text" id="editArtist" class="input-field">
+                </div>
+                
+                <div class="form-group">
+                    <label>Album</label>
+                    <input type="text" id="editAlbum" class="input-field">
+                </div>
+                
+                <div class="form-group">
+                    <label>Genre</label>
+                    <input type="text" id="editGenre" class="input-field">
+                </div>
+                
+                <div class="form-group">
+                    <label>Year</label>
+                    <input type="number" id="editYear" class="input-field">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="cancelEdit">Cancel</button>
+                <button class="btn btn-primary" id="saveEdit">Save Changes</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="admin.js"></script>
+</body>
+</html>

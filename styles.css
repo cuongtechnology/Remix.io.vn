@@ -78,6 +78,31 @@ body {
     letter-spacing: 1px;
 }
 
+.header-actions {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.admin-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    color: var(--primary-color);
+    border: 1px solid var(--border-color);
+    border-radius: 50%;
+    transition: all 0.3s ease;
+    text-decoration: none;
+}
+
+.admin-link:hover {
+    background: rgba(0, 242, 255, 0.1);
+    border-color: var(--primary-color);
+    transform: rotate(90deg);
+}
+
 .status-indicator {
     display: flex;
     align-items: center;
