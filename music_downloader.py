@@ -25,7 +25,24 @@ class MusicDownloader:
     """Handle music downloads from various sources"""
     
     def __init__(self):
+        # Common options to bypass bot detection
+        self.common_options = {
+            'quiet': False,
+            'no_warnings': False,
+            'extract_flat': False,
+            'extractor_args': {
+                'youtube': {
+                    'skip': ['hls', 'dash'],
+                    'player_client': ['android', 'web'],
+                }
+            },
+            'user_agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+            'sleep_interval': 1,
+            'max_sleep_interval': 3,
+        }
+        
         self.download_options = {
+            **self.common_options,
             'format': 'bestaudio/best',
             'postprocessors': [{
                 'key': 'FFmpegExtractAudio',
@@ -33,9 +50,6 @@ class MusicDownloader:
                 'preferredquality': '320',
             }],
             'outtmpl': os.path.join(MUSIC_DIR, '%(id)s.%(ext)s'),
-            'quiet': False,
-            'no_warnings': False,
-            'extract_flat': False,
             'writethumbnail': True,
         }
     
@@ -44,8 +58,9 @@ class MusicDownloader:
         try:
             print(f"Downloading from YouTube: {url}")
             
-            # Get video info first
-            with yt_dlp.YoutubeDL({'quiet': True}) as ydl:
+            # Get video info first with bot bypass options
+            info_options = {**self.common_options, 'quiet': True}
+            with yt_dlp.YoutubeDL(info_options) as ydl:
                 info = ydl.extract_info(url, download=False)
             
             video_id = info.get('id', 'unknown')
@@ -233,14 +248,15 @@ class MusicDownloader:
     def get_youtube_info(self, url):
         """Get video info without downloading"""
         try:
-            with yt_dlp.YoutubeDL({'quiet': True}) as ydl:
+            info_options = {**self.common_options, 'quiet': True}
+            with yt_dlp.YoutubeDL(info_options) as ydl:
                 info = ydl.extract_info(url, download=False)
                 
                 return {
-                    'title': info.get('title'),
-                    'artist': info.get('artist') or info.get('uploader'),
-                    'duration': info.get('duration'),
-                    'thumbnail': info.get('thumbnail'),
+                    'title': info.get('title') or 'Unknown Title',
+                    'artist': info.get('artist') or info.get('uploader') or info.get('channel') or 'Unknown Artist',
+                    'duration': info.get('duration', 0),
+                    'thumbnail': info.get('thumbnail') or (info.get('thumbnails', [{}])[-1].get('url') if info.get('thumbnails') else None),
                     'description': info.get('description', '')[:200],
                 }
         except Exception as e:
