@@ -195,6 +195,9 @@ class DJPlayer {
         // Shuffle button
         document.getElementById('shuffleBtn').addEventListener('click', () => this.shuffle());
         
+        // Refresh button
+        document.getElementById('refreshBtn').addEventListener('click', () => this.refreshPlaylist());
+        
         // Audio events
         this.audio.addEventListener('timeupdate', () => this.updateProgress());
         this.audio.addEventListener('ended', () => this.nextTrack());
@@ -203,6 +206,39 @@ class DJPlayer {
         // Set initial volume
         this.audio.volume = 0.7;
         this.gainNode.gain.value = 0.7;
+    }
+    
+    async refreshPlaylist() {
+        const refreshBtn = document.getElementById('refreshBtn');
+        
+        // Visual feedback
+        refreshBtn.style.transform = 'rotate(360deg)';
+        refreshBtn.style.pointerEvents = 'none';
+        
+        // Reload music from backend
+        await this.loadMusicFromBackend();
+        this.renderPlaylist();
+        
+        // If no music was playing, load first track
+        if (this.playlist.length > 0 && !this.audio.src) {
+            this.loadTrack(0);
+        }
+        
+        // Reset button
+        setTimeout(() => {
+            refreshBtn.style.transform = 'rotate(0deg)';
+            refreshBtn.style.pointerEvents = 'auto';
+        }, 500);
+        
+        // Show notification
+        const notification = document.createElement('div');
+        notification.className = 'refresh-notification';
+        notification.textContent = `✅ Playlist refreshed! ${this.playlist.length} tracks loaded`;
+        document.body.appendChild(notification);
+        
+        setTimeout(() => {
+            notification.remove();
+        }, 3000);
     }
     
     setupVisualizer() {
@@ -429,9 +465,26 @@ document.addEventListener('gesturestart', (e) => {
     e.preventDefault();
 });
 
-// Handle visibility change to pause/play
+// Handle visibility change - auto refresh when coming back from admin
+let wasHidden = false;
 document.addEventListener('visibilitychange', () => {
-    if (document.hidden && window.djPlayer && window.djPlayer.isPlaying) {
-        // Keep playing in background
+    if (document.hidden) {
+        wasHidden = true;
+    } else if (wasHidden && window.djPlayer) {
+        // Page became visible again - refresh playlist
+        console.log('Page visible again, refreshing playlist...');
+        window.djPlayer.refreshPlaylist();
+        wasHidden = false;
+    }
+});
+
+// Auto-refresh when page gets focus (coming back from admin panel)
+window.addEventListener('focus', () => {
+    if (window.djPlayer && document.hasFocus()) {
+        // Check if we came from admin panel
+        if (document.referrer.includes('/admin')) {
+            console.log('Returned from admin, refreshing playlist...');
+            window.djPlayer.refreshPlaylist();
+        }
     }
 });
