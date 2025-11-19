@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0a0a0f">
+    <title>DJ Music Player - Live Mix</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="header">
+            <div class="logo">
+                <div class="logo-icon">🎧</div>
+                <div class="logo-text">
+                    <div class="logo-title">DJ MIXER</div>
+                    <div class="logo-subtitle">Live Session</div>
+                </div>
+            </div>
+            <div class="status-indicator">
+                <span class="live-dot"></span>
+                <span class="live-text">LIVE</span>
+            </div>
+        </header>
+
+        <!-- Main Visualizer -->
+        <div class="visualizer-section">
+            <canvas id="visualizer" class="visualizer-canvas"></canvas>
+            <div class="frequency-bars">
+                <div class="freq-bar"></div>
+                <div class="freq-bar"></div>
+                <div class="freq-bar"></div>
+                <div class="freq-bar"></div>
+                <div class="freq-bar"></div>
+                <div class="freq-bar"></div>
+                <div class="freq-bar"></div>
+                <div class="freq-bar"></div>
+            </div>
+        </div>
+
+        <!-- Now Playing -->
+        <div class="now-playing">
+            <div class="track-info">
+                <div class="track-title" id="trackTitle">Chọn bài để bắt đầu</div>
+                <div class="track-artist" id="trackArtist">DJ Mix</div>
+            </div>
+            <div class="track-time">
+                <span id="currentTime">0:00</span>
+                <span id="duration">0:00</span>
+            </div>
+        </div>
+
+        <!-- Waveform Progress -->
+        <div class="waveform-container">
+            <div class="waveform-progress" id="waveformProgress"></div>
+            <input type="range" class="progress-slider" id="progressSlider" min="0" max="100" value="0">
+        </div>
+
+        <!-- DJ Controls -->
+        <div class="dj-controls">
+            <!-- EQ Controls -->
+            <div class="eq-controls">
+                <div class="eq-knob">
+                    <input type="range" class="knob-slider" id="bassKnob" min="0" max="200" value="100" orient="vertical">
+                    <label>BASS</label>
+                    <span class="knob-value" id="bassValue">0</span>
+                </div>
+                <div class="eq-knob">
+                    <input type="range" class="knob-slider" id="midKnob" min="0" max="200" value="100" orient="vertical">
+                    <label>MID</label>
+                    <span class="knob-value" id="midValue">0</span>
+                </div>
+                <div class="eq-knob">
+                    <input type="range" class="knob-slider" id="trebleKnob" min="0" max="200" value="100" orient="vertical">
+                    <label>TREBLE</label>
+                    <span class="knob-value" id="trebleValue">0</span>
+                </div>
+            </div>
+
+            <!-- Main Controls -->
+            <div class="main-controls">
+                <button class="control-btn" id="prevBtn">
+                    <svg viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/>
+                    </svg>
+                </button>
+                <button class="control-btn play-btn" id="playBtn">
+                    <svg viewBox="0 0 24 24" fill="currentColor" class="play-icon">
+                        <path d="M8 5v14l11-7z"/>
+                    </svg>
+                    <svg viewBox="0 0 24 24" fill="currentColor" class="pause-icon" style="display: none;">
+                        <path d="M6 4h4v16H6V4zm8 0h4v16h-4V4z"/>
+                    </svg>
+                </button>
+                <button class="control-btn" id="nextBtn">
+                    <svg viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Volume Control -->
+            <div class="volume-control">
+                <div class="volume-icon">🔊</div>
+                <input type="range" class="volume-slider" id="volumeSlider" min="0" max="100" value="70">
+                <span class="volume-value" id="volumeValue">70%</span>
+            </div>
+        </div>
+
+        <!-- Playlist -->
+        <div class="playlist-section">
+            <div class="playlist-header">
+                <h2>🎵 Playlist</h2>
+                <div class="shuffle-btn" id="shuffleBtn">
+                    <svg viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41l-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"/>
+                    </svg>
+                </div>
+            </div>
+            <div class="playlist" id="playlist">
+                <!-- Playlist items will be generated by JavaScript -->
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <div class="footer-text">🎧 Enjoy Your Music</div>
+        </footer>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
