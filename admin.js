@@ -80,6 +80,15 @@ class AdminPanel {
                 this.previewYouTube();
             }
         });
+        
+        // Test URL links
+        document.querySelectorAll('.test-link').forEach(link => {
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+                document.getElementById('youtubeUrl').value = link.dataset.url;
+                this.previewYouTube();
+            });
+        });
     }
     
     async previewYouTube() {
@@ -90,7 +99,7 @@ class AdminPanel {
             return;
         }
         
-        this.showStatus('downloadStatus', 'Fetching video info...', 'info');
+        this.showStatus('downloadStatus', '⏳ Fetching video info... (May take 10-30 seconds)', 'info');
         
         try {
             const response = await fetch(`${API_BASE}/api/download/youtube/info`, {
@@ -105,10 +114,14 @@ class AdminPanel {
                 this.displayPreview(data.data);
                 document.getElementById('downloadStatus').style.display = 'none';
             } else {
-                this.showStatus('downloadStatus', data.error || 'Failed to get video info', 'error');
+                this.showStatus('downloadStatus', 
+                    '⚠️ Preview failed. You can still try to download directly. Error: ' + (data.error || 'Failed to get video info'), 
+                    'error');
             }
         } catch (error) {
-            this.showStatus('downloadStatus', 'Error: ' + error.message, 'error');
+            this.showStatus('downloadStatus', 
+                '⚠️ Preview failed. You can still try to download directly. Error: ' + error.message, 
+                'error');
         }
     }
     
@@ -129,7 +142,7 @@ class AdminPanel {
             return;
         }
         
-        this.showStatus('downloadStatus', 'Downloading... This may take a few minutes.', 'info');
+        this.showStatus('downloadStatus', '⏳ Downloading... This may take 2-5 minutes. Please wait...', 'info');
         
         try {
             const response = await fetch(`${API_BASE}/api/download/youtube`, {
