@@ -53,6 +53,21 @@ def admin():
     """Serve the admin panel"""
     return send_file('admin.html')
 
+@app.route('/sw.js')
+def service_worker():
+    """Serve service worker with correct MIME type"""
+    response = send_file('sw.js')
+    response.headers['Content-Type'] = 'application/javascript'
+    response.headers['Service-Worker-Allowed'] = '/'
+    return response
+
+@app.route('/manifest.json')
+def manifest():
+    """Serve PWA manifest"""
+    response = send_file('manifest.json')
+    response.headers['Content-Type'] = 'application/json'
+    return response
+
 @app.route('/<path:path>')
 def serve_static(path):
     """Serve static files"""

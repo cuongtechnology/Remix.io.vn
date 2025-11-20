@@ -17,6 +17,9 @@ class DJPlayer {
         this.trebleFilter = null;
         this.gainNode = null;
         
+        // Wake Lock for keeping screen active
+        this.wakeLock = null;
+        
         // Playlist - will be loaded from backend
         this.playlist = [];
         
@@ -410,9 +413,53 @@ class DJPlayer {
         // Load audio
         this.audio.src = track.url;
         
+        // Update Media Session (for lock screen controls)
+        this.updateMediaSession(track);
+        
         // Send play count to backend
         if (track.id) {
             this.incrementPlayCount(track.id);
+        }
+    }
+    
+    updateMediaSession(track) {
+        if ('mediaSession' in navigator) {
+            navigator.mediaSession.metadata = new MediaMetadata({
+                title: track.title,
+                artist: track.artist,
+                album: track.album || 'DJ Mix',
+                artwork: track.thumbnail ? [
+                    { src: track.thumbnail, sizes: '96x96', type: 'image/jpeg' },
+                    { src: track.thumbnail, sizes: '128x128', type: 'image/jpeg' },
+                    { src: track.thumbnail, sizes: '192x192', type: 'image/jpeg' },
+                    { src: track.thumbnail, sizes: '256x256', type: 'image/jpeg' },
+                    { src: track.thumbnail, sizes: '384x384', type: 'image/jpeg' },
+                    { src: track.thumbnail, sizes: '512x512', type: 'image/jpeg' }
+                ] : [
+                    { 
+                        src: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect fill='%230a0a0f' width='512' height='512'/><text x='256' y='340' text-anchor='middle' font-size='280' fill='%2300f2ff'>🎧</text></svg>",
+                        sizes: '512x512',
+                        type: 'image/svg+xml'
+                    }
+                ]
+            });
+            
+            // Set up action handlers for lock screen
+            navigator.mediaSession.setActionHandler('play', () => this.play());
+            navigator.mediaSession.setActionHandler('pause', () => this.pause());
+            navigator.mediaSession.setActionHandler('previoustrack', () => this.previousTrack());
+            navigator.mediaSession.setActionHandler('nexttrack', () => this.nextTrack());
+            
+            // Seek support
+            navigator.mediaSession.setActionHandler('seekbackward', (details) => {
+                this.audio.currentTime = Math.max(this.audio.currentTime - (details.seekOffset || 10), 0);
+            });
+            
+            navigator.mediaSession.setActionHandler('seekforward', (details) => {
+                this.audio.currentTime = Math.min(this.audio.currentTime + (details.seekOffset || 10), this.audio.duration);
+            });
+            
+            console.log('Media Session updated for lock screen controls');
         }
     }
     
@@ -448,7 +495,7 @@ class DJPlayer {
         }
     }
     
-    play() {
+    async play() {
         // Resume audio context if suspended
         if (this.audioContext.state === 'suspended') {
             this.audioContext.resume();
@@ -460,6 +507,9 @@ class DJPlayer {
         // Update play button icon
         document.querySelector('.play-icon').style.display = 'none';
         document.querySelector('.pause-icon').style.display = 'block';
+        
+        // Request wake lock to prevent screen sleep during playback
+        await this.requestWakeLock();
     }
     
     pause() {
@@ -469,6 +519,36 @@ class DJPlayer {
         // Update play button icon
         document.querySelector('.play-icon').style.display = 'block';
         document.querySelector('.pause-icon').style.display = 'none';
+        
+        // Release wake lock when paused
+        this.releaseWakeLock();
+    }
+    
+    async requestWakeLock() {
+        try {
+            if ('wakeLock' in navigator) {
+                this.wakeLock = await navigator.wakeLock.request('screen');
+                console.log('Wake Lock active - screen will stay on');
+                
+                this.wakeLock.addEventListener('release', () => {
+                    console.log('Wake Lock released');
+                });
+            }
+        } catch (err) {
+            console.warn('Wake Lock not supported or failed:', err);
+        }
+    }
+    
+    releaseWakeLock() {
+        if (this.wakeLock !== null) {
+            this.wakeLock.release()
+                .then(() => {
+                    this.wakeLock = null;
+                })
+                .catch(err => {
+                    console.warn('Wake Lock release failed:', err);
+                });
+        }
     }
     
     nextTrack() {
@@ -544,6 +624,19 @@ class DJPlayer {
     }
 }
 
+// Register Service Worker for PWA support
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js')
+            .then(registration => {
+                console.log('Service Worker registered:', registration.scope);
+            })
+            .catch(error => {
+                console.warn('Service Worker registration failed:', error);
+            });
+    });
+}
+
 // Initialize player when DOM is ready
 document.addEventListener('DOMContentLoaded', () => {
     window.djPlayer = new DJPlayer();
@@ -556,7 +649,7 @@ document.addEventListener('gesturestart', (e) => {
 
 // Handle visibility change - auto refresh when coming back from admin
 let wasHidden = false;
-document.addEventListener('visibilitychange', () => {
+document.addEventListener('visibilitychange', async () => {
     if (document.hidden) {
         wasHidden = true;
     } else if (wasHidden && window.djPlayer) {
@@ -564,6 +657,11 @@ document.addEventListener('visibilitychange', () => {
         console.log('Page visible again, refreshing playlist...');
         window.djPlayer.refreshPlaylist();
         wasHidden = false;
+        
+        // Re-acquire wake lock if playing
+        if (window.djPlayer.isPlaying) {
+            await window.djPlayer.requestWakeLock();
+        }
     }
 });
 
