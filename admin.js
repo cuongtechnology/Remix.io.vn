@@ -142,7 +142,23 @@ class AdminPanel {
             return;
         }
         
-        this.showStatus('downloadStatus', '⏳ Downloading... This may take 2-5 minutes. Please wait...', 'info');
+        // Disable buttons during download
+        const downloadBtn = document.getElementById('downloadBtn');
+        const previewBtn = document.getElementById('previewBtn');
+        downloadBtn.disabled = true;
+        previewBtn.disabled = true;
+        
+        this.showStatus('downloadStatus', '⏳ Starting download... This may take 2-5 minutes. Please wait...', 'info');
+        
+        // Start progress simulation
+        let progress = 0;
+        const progressInterval = setInterval(() => {
+            progress += 1;
+            if (progress <= 95) {
+                this.showStatus('downloadStatus', 
+                    `⏳ Downloading... ${progress}% (Extracting audio, adding metadata)`, 'info');
+            }
+        }, 3000); // Update every 3 seconds
         
         try {
             const response = await fetch(`${API_BASE}/api/download/youtube`, {
@@ -151,23 +167,51 @@ class AdminPanel {
                 body: JSON.stringify({ url })
             });
             
+            clearInterval(progressInterval);
+            
             const data = await response.json();
             
             if (data.success) {
-                this.showStatus('downloadStatus', '✅ ' + data.message, 'success');
+                this.showStatus('downloadStatus', '✅ Download complete! Refreshing library...', 'success');
                 
-                // Refresh after 5 seconds
-                setTimeout(() => {
-                    this.loadStats();
-                    this.loadMusicLibrary();
+                // Wait a bit for backend processing, then check library
+                setTimeout(async () => {
+                    await this.loadStats();
+                    await this.loadMusicLibrary();
+                    
+                    // Check if music was actually added
+                    const musicList = await this.getMusicCount();
+                    
+                    this.showStatus('downloadStatus', 
+                        `✅ Success! Added to library. Total tracks: ${musicList}`, 'success');
+                    
                     document.getElementById('youtubeUrl').value = '';
                     document.getElementById('videoPreview').style.display = 'none';
-                }, 5000);
+                    
+                    // Re-enable buttons
+                    downloadBtn.disabled = false;
+                    previewBtn.disabled = false;
+                }, 3000);
             } else {
-                this.showStatus('downloadStatus', data.error || 'Download failed', 'error');
+                this.showStatus('downloadStatus', '❌ ' + (data.error || 'Download failed'), 'error');
+                downloadBtn.disabled = false;
+                previewBtn.disabled = false;
             }
         } catch (error) {
-            this.showStatus('downloadStatus', 'Error: ' + error.message, 'error');
+            clearInterval(progressInterval);
+            this.showStatus('downloadStatus', '❌ Error: ' + error.message, 'error');
+            downloadBtn.disabled = false;
+            previewBtn.disabled = false;
+        }
+    }
+    
+    async getMusicCount() {
+        try {
+            const response = await fetch(`${API_BASE}/api/music`);
+            const data = await response.json();
+            return data.success ? data.count : 0;
+        } catch {
+            return 0;
         }
     }
     

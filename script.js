@@ -201,7 +201,49 @@ class DJPlayer {
         // Audio events
         this.audio.addEventListener('timeupdate', () => this.updateProgress());
         this.audio.addEventListener('ended', () => this.nextTrack());
-        this.audio.addEventListener('loadedmetadata', () => this.updateDuration());
+        this.audio.addEventListener('loadedmetadata', () => {
+            this.updateDuration();
+            this.showStatus('✓ Ready to play', 'ready');
+        });
+        
+        this.audio.addEventListener('loadstart', () => {
+            this.showStatus('⏳ Loading audio...', 'loading');
+        });
+        
+        this.audio.addEventListener('canplay', () => {
+            this.showStatus('✓ Ready', 'ready');
+        });
+        
+        this.audio.addEventListener('error', (e) => {
+            console.error('Audio error:', e);
+            let errorMsg = '❌ Failed to load audio';
+            if (this.audio.error) {
+                switch(this.audio.error.code) {
+                    case 1: errorMsg = '❌ Loading aborted'; break;
+                    case 2: errorMsg = '❌ Network error'; break;
+                    case 3: errorMsg = '❌ Decode failed'; break;
+                    case 4: errorMsg = '❌ Format not supported'; break;
+                }
+            }
+            this.showStatus(errorMsg, 'error');
+        });
+        
+        this.audio.addEventListener('stalled', () => {
+            console.warn('Audio stalled');
+            this.showStatus('⚠️ Connection slow...', 'loading');
+        });
+        
+        this.audio.addEventListener('waiting', () => {
+            this.showStatus('⏳ Buffering...', 'loading');
+        });
+        
+        this.audio.addEventListener('playing', () => {
+            this.showStatus('▶️ Playing', 'ready');
+        });
+        
+        this.audio.addEventListener('pause', () => {
+            this.showStatus('⏸️ Paused', 'ready');
+        });
         
         // Set initial volume
         this.audio.volume = 0.7;
@@ -321,10 +363,12 @@ class DJPlayer {
         
         if (!track.url) {
             console.warn('No URL for track:', track);
+            this.showStatus('❌ No audio file available', 'error');
             return;
         }
         
-        this.audio.src = track.url;
+        // Show loading status
+        this.showStatus('⏳ Loading...', 'loading');
         
         // Update UI
         document.getElementById('trackTitle').textContent = track.title;
@@ -335,9 +379,26 @@ class DJPlayer {
             item.classList.toggle('active', i === index);
         });
         
+        // Load audio
+        this.audio.src = track.url;
+        
         // Send play count to backend
         if (track.id) {
             this.incrementPlayCount(track.id);
+        }
+    }
+    
+    showStatus(message, type) {
+        const statusEl = document.getElementById('trackStatus');
+        statusEl.textContent = message;
+        statusEl.className = `track-status ${type}`;
+        statusEl.style.display = 'block';
+        
+        // Auto-hide after 5 seconds for non-loading states
+        if (type !== 'loading') {
+            setTimeout(() => {
+                statusEl.style.display = 'none';
+            }, 5000);
         }
     }
     
