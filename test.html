@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Audio Test - DJ Music Player</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #0a0a0f;
+            color: white;
+        }
+        .test-section {
+            background: #1a1a2e;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 10px;
+            border: 1px solid #00f2ff;
+        }
+        h2 {
+            color: #00f2ff;
+        }
+        button {
+            background: linear-gradient(135deg, #00f2ff, #ff00ff);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            margin: 5px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        button:hover {
+            transform: scale(1.05);
+        }
+        .status {
+            margin: 10px 0;
+            padding: 10px;
+            border-radius: 5px;
+        }
+        .status.success { background: rgba(0, 255, 136, 0.2); border: 1px solid #00ff88; }
+        .status.error { background: rgba(255, 68, 68, 0.2); border: 1px solid #ff4444; }
+        .status.info { background: rgba(0, 242, 255, 0.2); border: 1px solid #00f2ff; }
+        audio {
+            width: 100%;
+            margin: 10px 0;
+        }
+        pre {
+            background: #000;
+            padding: 10px;
+            border-radius: 5px;
+            overflow-x: auto;
+        }
+    </style>
+</head>
+<body>
+    <h1>🎧 DJ Music Player - Audio Test</h1>
+    
+    <div class="test-section">
+        <h2>1. API Test</h2>
+        <button onclick="testAPI()">Test API Endpoint</button>
+        <div id="apiResult"></div>
+    </div>
+    
+    <div class="test-section">
+        <h2>2. Direct Audio Test</h2>
+        <p>Select a file to test:</p>
+        <select id="fileSelect" onchange="updateAudioSrc()">
+            <option value="">-- Select file --</option>
+        </select>
+        <br><br>
+        <audio id="testAudio" controls></audio>
+        <div id="audioStatus"></div>
+    </div>
+    
+    <div class="test-section">
+        <h2>3. Stream URL Test</h2>
+        <input type="text" id="streamUrl" placeholder="Enter stream URL" style="width: 100%; padding: 10px; margin: 10px 0;">
+        <button onclick="testStreamUrl()">Test Stream</button>
+        <div id="streamResult"></div>
+    </div>
+    
+    <div class="test-section">
+        <h2>4. CORS Test</h2>
+        <button onclick="testCORS()">Test CORS Headers</button>
+        <div id="corsResult"></div>
+    </div>
+
+    <script>
+        const API_BASE = window.location.origin;
+        
+        async function testAPI() {
+            const resultDiv = document.getElementById('apiResult');
+            resultDiv.innerHTML = '<div class="status info">⏳ Testing API...</div>';
+            
+            try {
+                const response = await fetch(`${API_BASE}/api/music`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    const fileSelect = document.getElementById('fileSelect');
+                    fileSelect.innerHTML = '<option value="">-- Select file --</option>';
+                    
+                    data.data.forEach((track, i) => {
+                        const option = document.createElement('option');
+                        option.value = track.file_path;
+                        option.textContent = `${i+1}. ${track.title} - ${track.artist}`;
+                        fileSelect.appendChild(option);
+                    });
+                    
+                    resultDiv.innerHTML = `
+                        <div class="status success">
+                            ✅ API Works! Found ${data.count} tracks
+                            <pre>${JSON.stringify(data.data[0], null, 2)}</pre>
+                        </div>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `<div class="status error">❌ API Error: ${data.error}</div>`;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="status error">❌ Error: ${error.message}</div>`;
+            }
+        }
+        
+        function updateAudioSrc() {
+            const select = document.getElementById('fileSelect');
+            const audio = document.getElementById('testAudio');
+            const statusDiv = document.getElementById('audioStatus');
+            
+            if (select.value) {
+                const streamUrl = `${API_BASE}/api/stream/${select.value}`;
+                audio.src = streamUrl;
+                statusDiv.innerHTML = `<div class="status info">🔗 Stream URL: ${streamUrl}</div>`;
+            }
+        }
+        
+        async function testStreamUrl() {
+            const url = document.getElementById('streamUrl').value;
+            const resultDiv = document.getElementById('streamResult');
+            
+            if (!url) {
+                resultDiv.innerHTML = '<div class="status error">❌ Please enter a URL</div>';
+                return;
+            }
+            
+            resultDiv.innerHTML = '<div class="status info">⏳ Testing stream...</div>';
+            
+            try {
+                const response = await fetch(url, { method: 'HEAD' });
+                const contentType = response.headers.get('content-type');
+                const contentLength = response.headers.get('content-length');
+                
+                resultDiv.innerHTML = `
+                    <div class="status success">
+                        ✅ Stream accessible!<br>
+                        Status: ${response.status}<br>
+                        Content-Type: ${contentType}<br>
+                        Size: ${(contentLength / 1024 / 1024).toFixed(2)} MB
+                    </div>
+                `;
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="status error">❌ Error: ${error.message}</div>`;
+            }
+        }
+        
+        async function testCORS() {
+            const resultDiv = document.getElementById('corsResult');
+            resultDiv.innerHTML = '<div class="status info">⏳ Testing CORS...</div>';
+            
+            try {
+                const response = await fetch(`${API_BASE}/api/music`);
+                const corsHeader = response.headers.get('access-control-allow-origin');
+                
+                resultDiv.innerHTML = `
+                    <div class="status ${corsHeader ? 'success' : 'error'}">
+                        ${corsHeader ? '✅' : '❌'} CORS Header: ${corsHeader || 'Not found'}<br>
+                        Status: ${response.status}
+                    </div>
+                `;
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="status error">❌ Error: ${error.message}</div>`;
+            }
+        }
+        
+        // Audio event listeners
+        const audio = document.getElementById('testAudio');
+        const statusDiv = document.getElementById('audioStatus');
+        
+        audio.addEventListener('loadstart', () => {
+            statusDiv.innerHTML += '<div class="status info">⏳ Loading started...</div>';
+        });
+        
+        audio.addEventListener('loadedmetadata', () => {
+            statusDiv.innerHTML += '<div class="status success">✅ Metadata loaded</div>';
+        });
+        
+        audio.addEventListener('canplay', () => {
+            statusDiv.innerHTML += '<div class="status success">✅ Can play!</div>';
+        });
+        
+        audio.addEventListener('error', (e) => {
+            statusDiv.innerHTML += `<div class="status error">❌ Error: ${audio.error ? audio.error.code : 'unknown'}</div>`;
+        });
+        
+        audio.addEventListener('playing', () => {
+            statusDiv.innerHTML += '<div class="status success">▶️ Playing!</div>';
+        });
+        
+        // Auto-test on load
+        window.onload = () => {
+            testAPI();
+        };
+    </script>
+</body>
+</html>
