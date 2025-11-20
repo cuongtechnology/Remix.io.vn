@@ -114,6 +114,50 @@ body {
     box-shadow: 0 10px 30px rgba(0, 242, 255, 0.2);
 }
 
+.stat-card.active-downloads {
+    border-color: var(--success-color);
+    background: linear-gradient(135deg, rgba(0, 255, 136, 0.1), rgba(0, 204, 106, 0.1));
+}
+
+.stat-card.active-downloads .stat-icon {
+    animation: bounce 2s ease-in-out infinite;
+}
+
+@keyframes bounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+}
+
+/* Active Downloads Banner */
+.active-downloads-banner {
+    margin: 0 30px 20px 30px;
+    padding: 15px 20px;
+    background: linear-gradient(135deg, rgba(0, 255, 136, 0.1), rgba(0, 242, 255, 0.1));
+    border: 1px solid var(--success-color);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    animation: pulse 2s ease-in-out infinite;
+}
+
+.banner-content {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    width: 100%;
+}
+
+.banner-icon {
+    font-size: 24px;
+    animation: bounce 2s ease-in-out infinite;
+}
+
+.banner-text {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--success-color);
+}
+
 .stat-icon {
     font-size: 48px;
 }

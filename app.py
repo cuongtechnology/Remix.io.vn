@@ -16,6 +16,7 @@ from database import (
     add_download_history, search_music
 )
 from music_downloader import MusicDownloader
+from download_manager import download_manager
 
 app = Flask(__name__, static_folder='.')
 CORS(app)
@@ -177,7 +178,7 @@ def serve_thumbnail(filename):
 
 @app.route('/api/download/youtube', methods=['POST'])
 def download_youtube():
-    """Download music from YouTube"""
+    """Add YouTube download to background queue"""
     try:
         data = request.get_json()
         url = data.get('url')
@@ -189,26 +190,55 @@ def download_youtube():
         if 'youtube.com' not in url and 'youtu.be' not in url:
             return jsonify({'success': False, 'error': 'Invalid YouTube URL'}), 400
         
-        # Download in background thread
-        def download_task():
-            try:
-                music_data = downloader.download_from_youtube(url)
-                music_id = add_music(music_data)
-                add_download_history('youtube', url, music_id, 'success')
-                print(f"Downloaded and added music ID: {music_id}")
-            except Exception as e:
-                add_download_history('youtube', url, None, 'failed', str(e))
-                print(f"Failed to download: {e}")
-        
-        thread = threading.Thread(target=download_task)
-        thread.daemon = True
-        thread.start()
+        # Add to download queue (returns immediately)
+        task_id = download_manager.add_download(url)
         
         return jsonify({
             'success': True,
-            'message': 'Download started. Please wait...'
+            'message': 'Download queued successfully!',
+            'task_id': task_id
         })
         
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/download/status/<task_id>', methods=['GET'])
+def get_download_status(task_id):
+    """Get status of a download task"""
+    try:
+        status = download_manager.get_task_status(task_id)
+        
+        if status:
+            return jsonify({'success': True, 'data': status})
+        else:
+            return jsonify({'success': False, 'error': 'Task not found'}), 404
+            
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/download/tasks', methods=['GET'])
+def get_download_tasks():
+    """Get all download tasks"""
+    try:
+        tasks = download_manager.get_all_tasks()
+        return jsonify({
+            'success': True,
+            'data': tasks,
+            'count': len(tasks)
+        })
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/download/active', methods=['GET'])
+def get_active_downloads():
+    """Get currently active downloads"""
+    try:
+        active = download_manager.get_active_downloads()
+        return jsonify({
+            'success': True,
+            'data': active,
+            'count': len(active)
+        })
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500
 

@@ -16,6 +16,7 @@ class AdminPanel {
         this.setupModal();
         this.loadStats();
         this.loadMusicLibrary();
+        this.startActiveDownloadsMonitor();
     }
     
     // Tab Management
@@ -148,61 +149,105 @@ class AdminPanel {
         downloadBtn.disabled = true;
         previewBtn.disabled = true;
         
-        this.showStatus('downloadStatus', '⏳ Starting download... This may take 2-5 minutes. Please wait...', 'info');
-        
-        // Start progress simulation
-        let progress = 0;
-        const progressInterval = setInterval(() => {
-            progress += 1;
-            if (progress <= 95) {
-                this.showStatus('downloadStatus', 
-                    `⏳ Downloading... ${progress}% (Extracting audio, adding metadata)`, 'info');
-            }
-        }, 3000); // Update every 3 seconds
+        this.showStatus('downloadStatus', '⏳ Submitting download...', 'info');
         
         try {
+            // Submit download (returns immediately with task_id)
             const response = await fetch(`${API_BASE}/api/download/youtube`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ url })
             });
             
-            clearInterval(progressInterval);
-            
             const data = await response.json();
             
-            if (data.success) {
-                this.showStatus('downloadStatus', '✅ Download complete! Refreshing library...', 'success');
+            if (data.success && data.task_id) {
+                this.showStatus('downloadStatus', 
+                    '✅ Download queued! You can leave this page. Download continues in background.', 
+                    'success');
                 
-                // Wait a bit for backend processing, then check library
-                setTimeout(async () => {
-                    await this.loadStats();
-                    await this.loadMusicLibrary();
-                    
-                    // Check if music was actually added
-                    const musicList = await this.getMusicCount();
-                    
-                    this.showStatus('downloadStatus', 
-                        `✅ Success! Added to library. Total tracks: ${musicList}`, 'success');
-                    
-                    document.getElementById('youtubeUrl').value = '';
-                    document.getElementById('videoPreview').style.display = 'none';
-                    
-                    // Re-enable buttons
+                // Clear input
+                document.getElementById('youtubeUrl').value = '';
+                document.getElementById('videoPreview').style.display = 'none';
+                
+                // Start polling status
+                this.pollDownloadStatus(data.task_id);
+                
+                // Re-enable buttons after a moment
+                setTimeout(() => {
                     downloadBtn.disabled = false;
                     previewBtn.disabled = false;
-                }, 3000);
+                }, 2000);
+                
             } else {
-                this.showStatus('downloadStatus', '❌ ' + (data.error || 'Download failed'), 'error');
+                this.showStatus('downloadStatus', '❌ ' + (data.error || 'Failed to queue download'), 'error');
                 downloadBtn.disabled = false;
                 previewBtn.disabled = false;
             }
         } catch (error) {
-            clearInterval(progressInterval);
             this.showStatus('downloadStatus', '❌ Error: ' + error.message, 'error');
             downloadBtn.disabled = false;
             previewBtn.disabled = false;
         }
+    }
+    
+    async pollDownloadStatus(taskId) {
+        let pollCount = 0;
+        const maxPolls = 60; // Poll for max 5 minutes (60 * 5s = 300s)
+        
+        const poll = async () => {
+            try {
+                const response = await fetch(`${API_BASE}/api/download/status/${taskId}`);
+                const data = await response.json();
+                
+                if (data.success && data.data) {
+                    const status = data.data;
+                    
+                    // Update status message
+                    if (status.status === 'queued') {
+                        this.showStatus('downloadStatus', 
+                            '⏳ Queued... Waiting for available slot', 'info');
+                    } else if (status.status === 'downloading') {
+                        this.showStatus('downloadStatus', 
+                            `⏳ Downloading... ${status.progress}% - ${status.message}`, 'info');
+                    } else if (status.status === 'processing') {
+                        this.showStatus('downloadStatus', 
+                            `⏳ Processing... ${status.progress}% - ${status.message}`, 'info');
+                    } else if (status.status === 'completed') {
+                        this.showStatus('downloadStatus', 
+                            '✅ Download completed! Refreshing library...', 'success');
+                        
+                        // Refresh library
+                        await this.loadStats();
+                        await this.loadMusicLibrary();
+                        
+                        const musicList = await this.getMusicCount();
+                        this.showStatus('downloadStatus', 
+                            `✅ Success! Track added to library. Total: ${musicList}`, 'success');
+                        
+                        return; // Stop polling
+                    } else if (status.status === 'failed') {
+                        this.showStatus('downloadStatus', 
+                            `❌ Download failed: ${status.error || status.message}`, 'error');
+                        return; // Stop polling
+                    }
+                    
+                    // Continue polling if still in progress
+                    pollCount++;
+                    if (pollCount < maxPolls) {
+                        setTimeout(poll, 5000); // Poll every 5 seconds
+                    } else {
+                        this.showStatus('downloadStatus', 
+                            '⏳ Download taking longer than expected. Check back later.', 'info');
+                    }
+                }
+            } catch (error) {
+                console.error('Polling error:', error);
+            }
+        };
+        
+        // Start polling after 2 seconds
+        setTimeout(poll, 2000);
     }
     
     async getMusicCount() {
@@ -500,10 +545,88 @@ class AdminPanel {
         element.className = `status-message ${type}`;
         element.style.display = 'block';
     }
+    
+    // Active Downloads Monitor
+    startActiveDownloadsMonitor() {
+        // Initial load
+        this.updateActiveDownloads();
+        
+        // Refresh every 10 seconds
+        this.activeDownloadsInterval = setInterval(() => {
+            this.updateActiveDownloads();
+        }, 10000);
+    }
+    
+    async updateActiveDownloads() {
+        try {
+            const response = await fetch(`${API_BASE}/api/download/active`);
+            const data = await response.json();
+            
+            if (data.success && data.data) {
+                const activeCount = data.data.length;
+                const activeDownloadsElement = document.getElementById('activeDownloads');
+                const banner = document.getElementById('activeDownloadsBanner');
+                const bannerText = document.getElementById('bannerText');
+                
+                // Update count
+                if (activeDownloadsElement) {
+                    activeDownloadsElement.textContent = activeCount;
+                }
+                
+                // Show/hide banner based on active downloads
+                if (banner && bannerText) {
+                    if (activeCount > 0) {
+                        banner.style.display = 'flex';
+                        
+                        // Get the most recent active download for banner text
+                        const activeDownloads = data.data;
+                        const latestDownload = activeDownloads[activeDownloads.length - 1];
+                        
+                        if (latestDownload.status === 'downloading') {
+                            bannerText.textContent = `Downloading: ${latestDownload.progress}% - ${latestDownload.message || 'In progress...'}`;
+                        } else if (latestDownload.status === 'processing') {
+                            bannerText.textContent = `Processing: ${latestDownload.progress}% - ${latestDownload.message || 'Converting audio...'}`;
+                        } else if (latestDownload.status === 'queued') {
+                            bannerText.textContent = `${activeCount} download${activeCount > 1 ? 's' : ''} queued, waiting to start...`;
+                        } else {
+                            bannerText.textContent = `${activeCount} download${activeCount > 1 ? 's' : ''} in progress...`;
+                        }
+                    } else {
+                        banner.style.display = 'none';
+                    }
+                }
+                
+                // Also refresh stats if there were active downloads before but now none
+                // This ensures the total tracks count updates when downloads complete
+                if (activeCount === 0 && this.lastActiveCount > 0) {
+                    await this.loadStats();
+                    await this.loadMusicLibrary();
+                }
+                
+                this.lastActiveCount = activeCount;
+            }
+        } catch (error) {
+            console.error('Error updating active downloads:', error);
+        }
+    }
+    
+    // Clean up interval on page unload
+    destroy() {
+        if (this.activeDownloadsInterval) {
+            clearInterval(this.activeDownloadsInterval);
+        }
+    }
 }
 
 // Initialize admin panel
 let adminPanel;
 document.addEventListener('DOMContentLoaded', () => {
     adminPanel = new AdminPanel();
+});
+
+// Clean up on page unload
+window.addEventListener('beforeunload', () => {
+    if (adminPanel) {
+        adminPanel.destroy();
+    }
 });
