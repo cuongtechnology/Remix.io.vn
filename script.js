@@ -36,21 +36,43 @@ class DJPlayer {
     }
     
     async loadMusicFromBackend() {
+        console.log('Loading music from backend...');
+        console.log('API_BASE:', API_BASE);
+        
         try {
-            const response = await fetch(`${API_BASE}/api/music`);
-            const data = await response.json();
+            const url = `${API_BASE}/api/music`;
+            console.log('Fetching from:', url);
             
-            if (data.success && data.data.length > 0) {
-                this.playlist = data.data.map(track => ({
-                    id: track.id,
-                    title: track.title,
-                    artist: track.artist || 'Unknown Artist',
-                    duration: this.formatDuration(track.duration),
-                    url: `${API_BASE}/api/stream/${track.file_path}`,
-                    thumbnail: track.thumbnail_path ? `${API_BASE}/api/thumbnail/${track.thumbnail_path.split('/').pop()}` : null,
-                    emoji: this.getEmojiForSource(track.source)
-                }));
+            const response = await fetch(url);
+            console.log('Response status:', response.status);
+            
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+            }
+            
+            const data = await response.json();
+            console.log('API Response:', data);
+            
+            if (data.success && data.data && data.data.length > 0) {
+                console.log(`Found ${data.data.length} tracks`);
+                
+                this.playlist = data.data.map(track => {
+                    const mapped = {
+                        id: track.id,
+                        title: track.title,
+                        artist: track.artist || 'Unknown Artist',
+                        duration: this.formatTime(track.duration || 0),
+                        url: `${API_BASE}/api/stream/${track.file_path}`,
+                        thumbnail: track.thumbnail_path ? `${API_BASE}/api/thumbnail/${track.thumbnail_path.split('/').pop()}` : null,
+                        emoji: this.getEmojiForSource(track.source)
+                    };
+                    console.log('Mapped track:', mapped);
+                    return mapped;
+                });
+                
+                console.log('Playlist loaded successfully:', this.playlist.length, 'tracks');
             } else {
+                console.warn('No music in database');
                 // Fallback to demo tracks if no music in database
                 this.playlist = [
                     {
@@ -64,11 +86,17 @@ class DJPlayer {
             }
         } catch (error) {
             console.error('Error loading music:', error);
+            console.error('Error details:', error.message);
+            console.error('Stack:', error.stack);
+            
+            // Show error in UI
+            alert(`Failed to load music: ${error.message}\n\nCheck browser console for details.`);
+            
             // Fallback to demo message
             this.playlist = [
                 {
                     title: "Error Loading Music",
-                    artist: "Please check Admin Panel",
+                    artist: `${error.message}`,
                     duration: "0:00",
                     url: "",
                     emoji: "⚠️"
