@@ -14,6 +14,10 @@ Web app nghe nhạc DJ với giao diện giả lập trình phát nhạc chuyên
 
 ### 🎛️ Admin Panel (Backend)
 - **Download từ YouTube**: Sử dụng yt-dlp để tải nhạc chất lượng cao
+- **⭐ Background Downloads**: Tải nhạc trong nền, user có thể rời khỏi trang
+- **Queue Management**: Hệ thống hàng đợi với 2 worker threads xử lý song song
+- **Real-time Progress**: Cập nhật trạng thái tải xuống theo thời gian thực
+- **Active Downloads Monitor**: Hiển thị số lượng downloads đang chạy
 - **Upload file**: Hỗ trợ MP3, WAV, FLAC, OGG, M4A, AAC (max 100MB)
 - **Metadata extraction**: Tự động trích xuất thông tin bài hát
 - **Thumbnail management**: Tải và lưu ảnh thumbnail
@@ -85,13 +89,18 @@ python app.py
 
 ### Admin Panel
 
-#### Download từ YouTube
+#### Download từ YouTube (Background Download)
 1. Vào tab "Download from YouTube"
 2. Paste URL YouTube
-3. Click "Preview" để xem trước thông tin
+3. Click "Preview" để xem trước thông tin (optional)
 4. Click "Download" để tải về
-5. Đợi vài phút để download và xử lý
-6. Nhạc sẽ tự động thêm vào library
+5. ✅ **Nhận thông báo ngay lập tức: "Download queued! You can leave this page."**
+6. **Có thể rời khỏi trang** - Download tiếp tục trong nền
+7. Theo dõi tiến trình qua:
+   - Active Downloads counter (số lượng downloads đang chạy)
+   - Banner hiển thị tiến độ % và trạng thái
+   - Status updates mỗi 5 giây
+8. Nhạc sẽ tự động thêm vào library khi hoàn thành
 
 #### Upload File
 1. Vào tab "Upload Files"
@@ -127,22 +136,26 @@ python app.py
 
 ```
 webapp/
-├── app.py                  # Flask backend server
-├── database.py             # SQLite database operations
-├── music_downloader.py     # YouTube & file handling
-├── index.html              # Frontend player
-├── styles.css              # Player styling
-├── script.js               # Player logic
-├── admin.html              # Admin panel UI
-├── admin.css               # Admin styling
-├── admin.js                # Admin logic
-├── requirements.txt        # Python dependencies
-├── .gitignore             # Git ignore rules
-├── README.md              # Documentation
-├── music/                 # Downloaded music (auto-created)
-├── uploads/               # Uploaded files (auto-created)
-├── thumbnails/            # Thumbnail images (auto-created)
-└── music_database.db      # SQLite database (auto-created)
+├── app.py                               # Flask backend server
+├── database.py                          # SQLite database operations
+├── music_downloader.py                  # YouTube & file handling
+├── download_manager.py                  # ⭐ Background download queue system
+├── index.html                           # Frontend player
+├── styles.css                           # Player styling
+├── script.js                            # Player logic
+├── admin.html                           # Admin panel UI
+├── admin.css                            # Admin styling
+├── admin.js                             # Admin logic
+├── requirements.txt                     # Python dependencies
+├── .gitignore                          # Git ignore rules
+├── README.md                           # Documentation
+├── IOS_GUIDE.md                        # iOS usage guide
+├── BACKGROUND_DOWNLOAD_IMPLEMENTATION.md # Background download technical docs
+├── DEPLOYMENT_STATUS.md                # Deployment status & completion summary
+├── music/                              # Downloaded music (auto-created)
+├── uploads/                            # Uploaded files (auto-created)
+├── thumbnails/                         # Thumbnail images (auto-created)
+└── music_database.db                   # SQLite database (auto-created)
 ```
 
 ## 🎯 Tính năng đặc biệt
@@ -155,10 +168,13 @@ webapp/
 
 ### Backend Features
 - **yt-dlp integration**: Tải nhạc chất lượng cao từ YouTube
+- **⭐ Background download system**: Queue-based với worker threads
+- **⭐ Non-blocking API**: User submit và rời khỏi ngay lập tức
+- **⭐ Real-time progress tracking**: Cập nhật trạng thái mỗi 5 giây
+- **⭐ 2 concurrent workers**: Xử lý 2 downloads đồng thời
 - **Metadata extraction**: Tự động lấy title, artist, album, duration
 - **Thumbnail download**: Tự động tải và resize ảnh thumbnail
 - **ID3 tag writing**: Ghi metadata vào file MP3
-- **Concurrent downloads**: Download nhiều bài cùng lúc
 - **Play count tracking**: Thống kê số lượt nghe
 
 ### Performance Optimizations
@@ -179,8 +195,11 @@ webapp/
 - `GET /api/music/search?q=<query>` - Tìm kiếm
 
 ### Download API
-- `POST /api/download/youtube` - Download từ YouTube
+- `POST /api/download/youtube` - Submit download (returns task_id immediately)
 - `POST /api/download/youtube/info` - Lấy info video
+- `GET /api/download/status/<task_id>` - ⭐ Poll download progress
+- `GET /api/download/active` - ⭐ Get all active downloads
+- `GET /api/download/tasks` - ⭐ Get all task history
 
 ### Upload API
 - `POST /api/upload` - Upload file
@@ -238,11 +257,24 @@ python app.py
 
 ## 🔮 Future Enhancements
 
-- ✅ Download từ YouTube
+### ✅ Completed Features
+- ✅ Download từ YouTube (yt-dlp)
 - ✅ Upload nhạc từ máy tính
 - ✅ SQLite database
 - ✅ Admin Panel
 - ✅ Metadata extraction
+- ✅ **Background download system**
+- ✅ **Queue management với worker threads**
+- ✅ **Real-time progress monitoring**
+- ✅ **iOS lock screen controls**
+- ✅ **PWA support**
+
+### 🚀 Planned Features
+- [ ] Pause/Resume downloads
+- [ ] Retry failed downloads
+- [ ] Priority queue
+- [ ] Progress persistence across restarts
+- [ ] Playlist/batch downloads
 - [ ] Playlist management
 - [ ] User authentication
 - [ ] Favorite tracks
